@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B0D0C">
+<meta name="description" content="كاميرا ذكية تعمل بالإيماءات وحركات الأصابع بالكامل داخل المتصفح، بدون خادم وبدون رفع أي صورة لأي مكان">
+<title>كاميرا الإيماءات</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.85em' font-size='90'%3E%E2%9C%8C%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   نظام التصميم (Design tokens)
+   ============================================================ */
+:root{
+  --bg:#0B0D0C;
+  --bg-panel:rgba(20,23,21,.74);
+  --bg-panel-solid:#141715;
+  --hair:rgba(242,239,233,.12);
+  --ink:#F2EFE9;
+  --ink-dim:#A9A79E;
+  --amber:#FF8A3D;
+  --amber-dim:rgba(255,138,61,.16);
+  --cyan:#4DE8D4;
+  --cyan-dim:rgba(77,232,212,.16);
+  --danger:#FF5C5C;
+  --radius-lg:22px;
+  --radius-md:14px;
+  --radius-sm:8px;
+  --font-display:'Lalezar','IBM Plex Sans Arabic',sans-serif;
+  --font-body:'IBM Plex Sans Arabic',sans-serif;
+  --font-mono:'IBM Plex Mono',monospace;
+  --safe-t:env(safe-area-inset-top,0px);
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-r:env(safe-area-inset-right,0px);
+  --safe-l:env(safe-area-inset-left,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--font-body);
+  overflow:hidden;
+  position:fixed;
+  inset:0;
+  width:100%;
+  user-select:none;
+  -webkit-user-select:none;
+}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;}
+img,video{-webkit-user-drag:none;}
+.hidden{display:none !important;}
+
+/* خطوط زخرفية للأرقام والعدّاد */
+.mono{font-family:var(--font-mono);}
+
+/* ============================================================
+   شاشة البداية (Intro)
+   ============================================================ */
+#introScreen{
+  position:fixed;inset:0;z-index:100;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:calc(32px + var(--safe-t)) 28px calc(32px + var(--safe-b));
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255,138,61,.10), transparent 55%),
+    radial-gradient(ellipse at 50% 110%, rgba(77,232,212,.08), transparent 55%),
+    var(--bg);
+  text-align:center;
+}
+.vf-frame{position:relative;width:min(78vw,260px);aspect-ratio:1;margin-bottom:26px;}
+.vf-corner{position:absolute;width:26px;height:26px;border:3px solid var(--cyan);opacity:.85;}
+.vf-corner.tl{top:0;left:0;border-left:none;border-top:none;border-bottom:3px solid var(--cyan);border-right:3px solid var(--cyan);border-radius:0 0 8px 0;}
+.vf-corner.tr{top:0;right:0;border-bottom:3px solid var(--cyan);border-left:3px solid var(--cyan);border-radius:0 0 0 8px;border-top:none;border-right:none;}
+.vf-corner.bl{bottom:0;left:0;border-top:3px solid var(--cyan);border-right:3px solid var(--cyan);border-radius:0 8px 0 0;border-bottom:none;border-left:none;}
+.vf-corner.br{bottom:0;right:0;border-top:3px solid var(--cyan);border-left:3px solid var(--cyan);border-radius:8px 0 0 0;border-bottom:none;border-right:none;}
+#skeletonHero{position:absolute;inset:14%;width:72%;height:72%;animation:heroPulse 2.6s ease-in-out infinite;}
+@keyframes heroPulse{0%,100%{opacity:.75;transform:scale(1);}50%{opacity:1;transform:scale(1.045);}}
+.intro-eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;color:var(--cyan);margin-bottom:10px;}
+h1.intro-title{font-family:var(--font-display);font-size:clamp(40px,10vw,56px);font-weight:400;line-height:1;color:var(--ink);text-shadow:0 0 30px rgba(255,138,61,.25);}
+.intro-tag{color:var(--ink-dim);font-size:15px;margin-top:10px;max-width:320px;line-height:1.7;}
+#startBtn{
+  margin-top:30px;
+  font-family:var(--font-display);font-size:22px;letter-spacing:.02em;
+  color:#1A1006;background:linear-gradient(180deg,#FFA35E,var(--amber));
+  padding:15px 46px;border-radius:999px;
+  box-shadow:0 10px 30px -8px rgba(255,138,61,.55), inset 0 1px 0 rgba(255,255,255,.3);
+  display:flex;align-items:center;gap:10px;
+}
+#startBtn:active{transform:scale(.96);}
+.intro-note{margin-top:16px;color:var(--ink-dim);font-size:12.5px;display:flex;align-items:center;gap:6px;}
+.intro-links{margin-top:26px;display:flex;gap:22px;}
+.intro-links button{color:var(--ink-dim);font-size:13px;text-decoration:underline;text-underline-offset:3px;}
+
+/* ============================================================
+   شاشة التحميل
+   ============================================================ */
+#loadingScreen{
+  position:fixed;inset:0;z-index:90;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:var(--bg);
+}
+.loader-ring{width:64px;height:64px;border-radius:50%;border:3px solid var(--hair);border-top-color:var(--cyan);border-right-color:var(--amber);animation:spin 1.1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#loadingText{color:var(--ink-dim);font-size:14px;font-family:var(--font-mono);letter-spacing:.03em;}
+
+/* ============================================================
+   شاشة الخطأ
+   ============================================================ */
+#errorOverlay{
+  position:fixed;inset:0;z-index:95;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(11,13,12,.96);padding:28px;
+}
+.error-card{
+  max-width:360px;width:100%;text-align:center;
+  background:var(--bg-panel);border:1px solid var(--hair);border-radius:var(--radius-lg);
+  padding:34px 26px;backdrop-filter:blur(20px);
+}
+.error-icon{font-size:38px;display:block;margin-bottom:14px;}
+.error-card h2{font-family:var(--font-display);font-weight:400;font-size:24px;margin-bottom:10px;color:var(--danger);}
+.error-card p{color:var(--ink-dim);font-size:14.5px;line-height:1.8;margin-bottom:22px;}
+.btn-primary{
+  background:var(--amber);color:#1A1006;font-weight:700;padding:13px 30px;border-radius:999px;font-size:15px;
+}
+.btn-primary:active{transform:scale(.96);}
+
+/* ============================================================
+   التطبيق الرئيسي
+   ============================================================ */
+#app{position:fixed;inset:0;z-index:1;}
+#videoContainer{position:absolute;inset:0;overflow:hidden;background:#000;}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);}
+.overlay-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+#videoContainer.no-mirror #video{transform:none;}
+.gesture-hoverable.gesture-hover{outline:2px solid var(--cyan);outline-offset:2px;}
+
+/* أقواس الفريم على طراز عدسة الكاميرا */
+.frame-brackets span{position:absolute;width:34px;height:34px;border-color:var(--amber);transition:border-color .35s;z-index:5;pointer-events:none;}
+.frame-brackets .fb-tl{top:calc(14px + var(--safe-t));left:14px;border-top:3px solid var(--amber);border-right:3px solid var(--amber);border-radius:0 10px 0 0;}
+.frame-brackets .fb-tr{top:calc(14px + var(--safe-t));right:14px;border-top:3px solid var(--amber);border-left:3px solid var(--amber);border-radius:10px 0 0 0;}
+.frame-brackets .fb-bl{bottom:calc(14px + var(--safe-b));left:14px;border-bottom:3px solid var(--amber);border-right:3px solid var(--amber);border-radius:0 0 0 10px;}
+.frame-brackets .fb-br{bottom:calc(14px + var(--safe-b));right:14px;border-bottom:3px solid var(--amber);border-left:3px solid var(--amber);border-radius:0 0 10px 0;}
+body.mode-draw .frame-brackets span{border-color:var(--cyan);}
+
+#flashOverlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20;}
+#flashOverlay.flash-anim{animation:flashPulse .45s ease-out;}
+@keyframes flashPulse{0%{opacity:0;}12%{opacity:1;}100%{opacity:0;}}
+
+#countdownOverlay{position:absolute;inset:0;z-index:18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.28);}
+#countdownNum{font-family:var(--font-display);font-size:150px;color:var(--amber);text-shadow:0 0 60px rgba(255,138,61,.7);line-height:1;}
+.countdown-hint{background:var(--bg-panel);border:1px solid var(--hair);padding:8px 18px;border-radius:999px;font-size:13px;color:var(--ink-dim);backdrop-filter:blur(14px);}
+
+#gestureBadge{
+  position:absolute;left:50%;bottom:128px;transform:translateX(50%);z-index:15;
+  display:flex;align-items:center;gap:9px;background:var(--bg-panel);border:1px solid var(--hair);
+  padding:9px 18px;border-radius:999px;backdrop-filter:blur(16px);
+  transition:opacity .2s,transform .2s;
+}
+#gestureBadge.hidden{opacity:0;transform:translateX(50%) translateY(6px);}
+#gestureIcon{font-size:19px;}
+#gestureLabel{font-size:13.5px;color:var(--ink-dim);}
+
+#cursorDot{
+  position:fixed;z-index:60;width:26px;height:26px;border-radius:50%;
+  border:2.5px solid var(--cyan);transform:translate(-50%,-50%);pointer-events:none;
+  box-shadow:0 0 16px rgba(77,232,212,.6);transition:width .12s,height .12s,background .12s;
+}
+#cursorDot.pinching{background:var(--cyan);width:16px;height:16px;}
+
+/* ===== الشريط العلوي ===== */
+.top-bar{
+  position:absolute;top:0;left:0;right:0;z-index:12;
+  padding:calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) 14px calc(14px + var(--safe-l));
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);
+}
+.icon-btn{
+  width:42px;height:42px;border-radius:50%;background:var(--bg-panel);border:1px solid var(--hair);
+  display:flex;align-items:center;justify-content:center;font-size:17px;backdrop-filter:blur(14px);
+  flex-shrink:0;
+}
+.icon-btn:active{transform:scale(.92);}
+.mode-switch{display:flex;background:var(--bg-panel);border:1px solid var(--hair);border-radius:999px;padding:4px;backdrop-filter:blur(14px);}
+.mode-btn{padding:9px 16px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--ink-dim);display:flex;align-items:center;gap:6px;transition:background .2s,color .2s;}
+.mode-btn.active{background:var(--amber-dim);color:var(--amber);}
+body.mode-draw .mode-btn#drawModeBtn.active{background:var(--cyan-dim);color:var(--cyan);}
+
+/* ===== الشريط السفلي: وضع الصورة ===== */
+.bottom-bar{
+  position:absolute;bottom:0;left:0;right:0;z-index:12;
+  padding:14px calc(22px + var(--safe-r)) calc(20px + var(--safe-b)) calc(22px + var(--safe-l));
+  display:flex;align-items:center;justify-content:space-between;
+  background:linear-gradient(0deg,rgba(0,0,0,.6),transparent);
+}
+.side-btn{
+  width:48px;height:48px;border-radius:50%;background:var(--bg-panel);border:1px solid var(--hair);
+  display:flex;align-items:center;justify-content:center;font-size:19px;backdrop-filter:blur(14px);
+  position:relative;
+}
+.side-btn:active{transform:scale(.92);}
+#galleryBtn img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
+.shutter-btn{
+  width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFC08A,var(--amber));
+  border:4px solid rgba(242,239,233,.85);box-shadow:0 8px 24px -6px rgba(255,138,61,.7);
+}
+.shutter-btn:active{transform:scale(.9);}
+
+/* ===== الشريط السفلي: وضع الرسم ===== */
+#drawControls{gap:10px;}
+.color-swatches{display:flex;align-items:center;gap:9px;background:var(--bg-panel);border:1px solid var(--hair);padding:8px 12px;border-radius:999px;backdrop-filter:blur(14px);}
+.swatch{width:24px;height:24px;border-radius:50%;border:2px solid rgba(242,239,233,.25);flex-shrink:0;}
+.swatch.active{border-color:var(--ink);transform:scale(1.15);}
+.swatch.custom-swatch{display:flex;align-items:center;justify-content:center;font-size:12px;background:var(--bg-panel-solid);color:var(--ink-dim);position:relative;overflow:hidden;}
+.swatch.custom-swatch input{position:absolute;inset:0;opacity:0;cursor:pointer;width:150%;height:150%;}
+
+/* ============================================================
+   نوافذ منبثقة (Modals)
+   ============================================================ */
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;}
+.modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);}
+.modal-sheet{
+  position:relative;width:100%;max-width:480px;max-height:82vh;overflow-y:auto;
+  background:var(--bg-panel-solid);border:1px solid var(--hair);border-bottom:none;
+  border-radius:26px 26px 0 0;padding:20px 22px calc(28px + var(--safe-b));
+  animation:sheetUp .28s cubic-bezier(.2,.8,.3,1);
+}
+@keyframes sheetUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+.modal-handle{width:38px;height:4px;background:var(--hair);border-radius:99px;margin:0 auto 16px;}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.modal-head h2{font-family:var(--font-display);font-weight:400;font-size:24px;color:var(--ink);}
+.modal-close{width:34px;height:34px;border-radius:50%;background:rgba(242,239,233,.08);font-size:15px;color:var(--ink-dim);}
+
+/* دليل الإيماءات */
+.gesture-guide{display:flex;flex-direction:column;gap:4px;}
+.gesture-row{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--hair);}
+.gesture-row:last-child{border-bottom:none;}
+.gesture-diagram{width:46px;height:46px;flex-shrink:0;}
+.gesture-copy b{display:block;font-size:14.5px;color:var(--ink);margin-bottom:2px;}
+.gesture-copy span{font-size:12.5px;color:var(--ink-dim);line-height:1.6;}
+
+/* الإعدادات */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:14px 2px;border-bottom:1px solid var(--hair);gap:16px;}
+.setting-row:last-child{border-bottom:none;}
+.setting-copy b{display:block;font-size:14.5px;color:var(--ink);}
+.setting-copy span{font-size:12px;color:var(--ink-dim);}
+.switch{position:relative;width:46px;height:27px;border-radius:99px;background:rgba(242,239,233,.14);flex-shrink:0;transition:background .2s;}
+.switch::after{content:'';position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:var(--ink);transition:transform .2s;}
+.switch.on{background:var(--cyan-dim);}
+.switch.on::after{transform:translateX(-19px);background:var(--cyan);}
+input[type=range]{-webkit-appearance:none;width:120px;height:4px;border-radius:99px;background:rgba(242,239,233,.14);}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:19px;height:19px;border-radius:50%;background:var(--cyan);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--cyan);}
+.seg-control{display:flex;background:rgba(242,239,233,.08);border-radius:99px;padding:3px;}
+.seg-btn{padding:7px 14px;border-radius:99px;font-size:12.5px;color:var(--ink-dim);}
+.seg-btn.active{background:var(--cyan-dim);color:var(--cyan);}
+
+/* المعرض */
+#galleryGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.gallery-item{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:rgba(242,239,233,.05);}
+.gallery-item img{width:100%;height:100%;object-fit:cover;}
+.gallery-item .g-del{position:absolute;top:5px;left:5px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);font-size:12px;display:flex;align-items:center;justify-content:center;}
+.gallery-item .g-dl{position:absolute;bottom:5px;right:5px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.55);font-size:12px;display:flex;align-items:center;justify-content:center;}
+.gallery-item .g-kind{position:absolute;top:5px;right:5px;font-size:10px;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:99px;}
+#galleryEmpty{grid-column:1/-1;text-align:center;padding:34px 14px;color:var(--ink-dim);font-size:13.5px;line-height:1.8;}
+
+/* تنبيه صغير */
+#toast{
+  position:fixed;bottom:calc(150px + var(--safe-b));left:50%;transform:translateX(50%) translateY(10px);z-index:70;
+  background:var(--ink);color:var(--bg);padding:10px 20px;border-radius:99px;font-size:13.5px;font-weight:600;
+  opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;
+}
+#toast.show{opacity:1;transform:translateX(50%) translateY(0);}
+
+/* شاشات أصغر جدًا */
+@media (max-height:640px){
+  #gestureBadge{bottom:112px;}
+  .shutter-btn{width:64px;height:64px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     شاشة البداية
+     ============================================================ -->
+<div id="introScreen">
+  <div class="vf-frame">
+    <span class="vf-corner tl"></span><span class="vf-corner tr"></span>
+    <span class="vf-corner bl"></span><span class="vf-corner br"></span>
+    <svg id="skeletonHero" viewBox="0 0 100 100" fill="none"></svg>
+  </div>
+  <div class="intro-eyebrow mono">AI HAND TRACKING · ON-DEVICE</div>
+  <h1 class="intro-title">كاميرا الإيماءات</h1>
+  <p class="intro-tag">صوّر وارسم بالهواء بحركة إصبعك فقط — كل شيء يعمل داخل متصفحك، ولا تُرفع أي صورة إلى أي خادم.</p>
+  <button id="startBtn">✋ ابدأ الآن</button>
+  <div class="intro-note">🔒 يحتاج إذن الكاميرا فقط</div>
+  <div class="intro-links">
+    <button id="introHelpBtn">كيف تعمل الإيماءات؟</button>
+  </div>
+</div>
+
+<!-- شاشة التحميل -->
+<div id="loadingScreen" class="hidden">
+  <div class="loader-ring"></div>
+  <div id="loadingText">جارٍ التحضير…</div>
+</div>
+
+<!-- شاشة الخطأ -->
+<div id="errorOverlay" class="hidden">
+  <div class="error-card">
+    <span class="error-icon">⚠️</span>
+    <h2 id="errorTitle">تعذّر التشغيل</h2>
+    <p id="errorText">حدث خطأ غير متوقع.</p>
+    <button id="retryBtn" class="btn-primary">إعادة المحاولة</button>
+  </div>
+</div>
+
+<!-- ============================================================
+     التطبيق الرئيسي
+     ============================================================ -->
+<div id="app" class="hidden">
+  <div id="videoContainer">
+    <video id="video" autoplay muted playsinline webkit-playsinline></video>
+    <canvas id="skeletonCanvas" class="overlay-canvas"></canvas>
+    <canvas id="drawCanvas" class="overlay-canvas"></canvas>
+    <div id="flashOverlay"></div>
+
+    <div class="frame-brackets">
+      <span class="fb-tl"></span><span class="fb-tr"></span>
+      <span class="fb-bl"></span><span class="fb-br"></span>
+    </div>
+
+    <div id="countdownOverlay" class="hidden">
+      <div id="countdownNum" class="mono">3</div>
+      <div class="countdown-hint">✊ أرِ قبضة يدك للإلغاء</div>
+    </div>
+
+    <div id="gestureBadge" class="hidden">
+      <span id="gestureIcon">✌️</span>
+      <span id="gestureLabel">—</span>
+    </div>
+  </div>
+
+  <div id="cursorDot" class="hidden"></div>
+
+  <!-- الشريط العلوي -->
+  <div class="top-bar">
+    <button id="helpBtn" class="icon-btn gesture-hoverable" aria-label="طريقة الاستخدام">؟</button>
+    <div class="mode-switch">
+      <button id="photoModeBtn" class="mode-btn active gesture-hoverable">📸 صورة</button>
+      <button id="drawModeBtn" class="mode-btn gesture-hoverable">🎨 رسم</button>
+    </div>
+    <button id="settingsBtn" class="icon-btn gesture-hoverable" aria-label="الإعدادات">⚙️</button>
+  </div>
+
+  <!-- الشريط السفلي: وضع الصورة -->
+  <div id="photoControls" class="bottom-bar">
+    <button id="galleryBtn" class="side-btn gesture-hoverable" aria-label="المعرض">🖼️</button>
+    <button id="shutterBtn" class="shutter-btn gesture-hoverable" aria-label="التقاط صورة"></button>
+    <button id="flipCameraBtn" class="side-btn gesture-hoverable" aria-label="تبديل الكاميرا">🔄</button>
+  </div>
+
+  <!-- الشريط السفلي: وضع الرسم -->
+  <div id="drawControls" class="bottom-bar hidden">
+    <button id="undoBtn" class="side-btn gesture-hoverable" aria-label="تراجع">↩️</button>
+    <div class="color-swatches" id="colorSwatches"></div>
+    <button id="saveDrawBtn" class="side-btn gesture-hoverable" aria-label="حفظ الرسم">💾</button>
+  </div>
+</div>
+
+<!-- نافذة المساعدة -->
+<div id="helpModal" class="modal hidden">
+  <div class="modal-backdrop gesture-hoverable" data-close="helpModal"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <h2>دليل الإيماءات</h2>
+      <button class="modal-close" data-close="helpModal">✕</button>
+    </div>
+    <div class="gesture-guide" id="gestureGuideList"></div>
+  </div>
+</div>
+
+<!-- نافذة الإعدادات -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-backdrop gesture-hoverable" data-close="settingsModal"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <h2>الإعدادات</h2>
+      <button class="modal-close" data-close="settingsModal">✕</button>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-copy"><b>الكاميرا</b><span>الأمامية أو الخلفية</span></div>
+      <div class="seg-control" id="cameraSeg">
+        <button class="seg-btn active" data-facing="user">أمامية</button>
+        <button class="seg-btn" data-facing="environment">خلفية</button>
+      </div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-copy"><b>وضع المرآة</b><span>عكس الصورة أفقيًا كالمرآة</span></div>
+      <div class="switch on" id="mirrorSwitch"></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-copy"><b>هيكل اليد</b><span>إظهار نقاط تتبّع الأصابع</span></div>
+      <div class="switch on" id="skeletonSwitch"></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-copy"><b>دمج الرسم مع الصورة</b><span>يضيف رسمتك الحالية عند التقاط صورة</span></div>
+      <div class="switch on" id="mergeSwitch"></div>
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-copy"><b>الحساسية</b><span>اضبطها إن لم تُكتشف الإيماءات بسهولة</span></div>
+      <input type="range" id="sensitivitySlider" min="80" max="120" value="100">
+    </div>
+
+    <div class="setting-row">
+      <div class="setting-copy"><b>حجم الفرشاة</b><span>سماكة خط الرسم</span></div>
+      <input type="range" id="brushSizeSlider" min="2" max="24" value="7">
+    </div>
+  </div>
+</div>
+
+<!-- نافذة المعرض -->
+<div id="galleryModal" class="modal hidden">
+  <div class="modal-backdrop gesture-hoverable" data-close="galleryModal"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-head">
+      <h2>المعرض</h2>
+      <button class="modal-close" data-close="galleryModal">✕</button>
+    </div>
+    <div id="galleryGrid">
+      <div id="galleryEmpty">لا توجد صور بعد.<br>أشِر بعلامة ✌️ لالتقاط أول صورة.</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<canvas id="captureCanvas" class="hidden"></canvas>
+
+<script type="module">
+import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+/* ============================================================
+   المراجع (DOM)
+   ============================================================ */
+const introScreen = document.getElementById('introScreen');
+const startBtn = document.getElementById('startBtn');
+const introHelpBtn = document.getElementById('introHelpBtn');
+const loadingScreen = document.getElementById('loadingScreen');
+const loadingText = document.getElementById('loadingText');
+const errorOverlay = document.getElementById('errorOverlay');
+const errorTitle = document.getElementById('errorTitle');
+const errorText = document.getElementById('errorText');
+const retryBtn = document.getElementById('retryBtn');
+const app = document.getElementById('app');
+const videoContainer = document.getElementById('videoContainer');
+const video = document.getElementById('video');
+const skeletonCanvas = document.getElementById('skeletonCanvas');
+const drawCanvas = document.getElementById('drawCanvas');
+const captureCanvas = document.getElementById('captureCanvas');
+const flashOverlay = document.getElementById('flashOverlay');
+const countdownOverlay = document.getElementById('countdownOverlay');
+const countdownNum = document.getElementById('countdownNum');
+const gestureBadge = document.getElementById('gestureBadge');
+const gestureIcon = document.getElementById('gestureIcon');
+const gestureLabel = document.getElementById('gestureLabel');
+const cursorDot = document.getElementById('cursorDot');
+const helpBtn = document.getElementById('helpBtn');
+const photoModeBtn = document.getElementById('photoModeBtn');
+const drawModeBtn = document.getElementById('drawModeBtn');
+const settingsBtn = document.getElementById('settingsBtn');
+const photoControls = document.getElementById('photoControls');
+const drawControls = document.getElementById('drawControls');
+const galleryBtn = document.getElementById('galleryBtn');
+const shutterBtn = document.getElementById('shutterBtn');
+const flipCameraBtn = document.getElementById('flipCameraBtn');
+const undoBtn = document.getElementById('undoBtn');
+const saveDrawBtn = document.getElementById('saveDrawBtn');
+const colorSwatches = document.getElementById('colorSwatches');
+const helpModal = document.getElementById('helpModal');
+const settingsModal = document.getElementById('settingsModal');
+const galleryModal = document.getElementById('galleryModal');
+const gestureGuideList = document.getElementById('gestureGuideList');
+const galleryGrid = document.getElementById('galleryGrid');
+const toast = document.getElementById('toast');
+const mirrorSwitch = document.getElementById('mirrorSwitch');
+const skeletonSwitch = document.getElementById('skeletonSwitch');
+const mergeSwitch = document.getElementById('mergeSwitch');
+const sensitivitySlider = document.getElementById('sensitivitySlider');
+const brushSizeSlider = document.getElementById('brushSizeSlider');
+const cameraSeg = document.getElementById('cameraSeg');
+
+/* ============================================================
+   تخزين آمن (لا يكسر التطبيق إن كان localStorage غير متاح)
+   ============================================================ */
+const safeStorage = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+
+/* ============================================================
+   الحالة والإعدادات
+   ============================================================ */
+const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm";
+
+let handLandmarker = null;
+let stream = null;
+let facingMode = 'user';
+let mode = 'photo'; // 'photo' | 'draw'
+const settings = { mirror:true, skeleton:true, merge:true, sensitivity:1.0, brushSize:7 };
+let brushColor = '#FF8A3D';
+
+let lastVideoTime = -1;
+let rafId = null;
+
+let candidateGesture = 'none';
+let candidateCount = 0;
+let stableGesture = 'none';
+const STABILITY_FRAMES = 4;
+let lastActionTime = 0;
+const ACTION_COOLDOWN = 1100;
+
+let wasPinching = false;
+let countdownActive = false;
+let countdownTimer = null;
+
+let strokes = [];
+let currentStroke = null;
+const MAX_STROKES = 250;
+
+let gallery = [];
+
+const COLORS = ['#FF8A3D','#4DE8D4','#F2EFE9','#FF5C5C','#8B7CF6','#FFE066'];
+
+/* ============================================================
+   أدوات مساعدة عامة
+   ============================================================ */
+function dist2D(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+
+// يحوّل إحداثيات مُطبَّعة (0-1) من إطار الفيديو الأصلي إلى بكسل ضمن
+// حاوية العرض، مع مراعاة اقتصاص object-fit:cover
+function mapNormToDisplay(nx, ny, videoW, videoH, dispW, dispH){
+  const scale = Math.max(dispW/videoW, dispH/videoH);
+  const scaledW = videoW*scale, scaledH = videoH*scale;
+  const offsetX = (scaledW-dispW)/2, offsetY = (scaledH-dispH)/2;
+  return { x: nx*scaledW - offsetX, y: ny*scaledH - offsetY };
+}
+
+// نسخة "واعية بالمرآة": تُستخدم دائمًا عند تحويل نقطة يد إلى مكان
+// مرئي على الشاشة (سواء للرسم على القنوات أو لتموضع المؤشر)
+function getDisplayPoint(nx, ny, rect){
+  const d = mapNormToDisplay(nx, ny, video.videoWidth, video.videoHeight, rect.width, rect.height);
+  const mirror = settings.mirror && facingMode === 'user';
+  return { x: mirror ? (rect.width - d.x) : d.x, y: d.y };
+}
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> toast.classList.remove('show'), 1800);
+}
+function vibrate(ms){ if (navigator.vibrate){ try{ navigator.vibrate(ms); }catch(e){} } }
+function isAnyModalOpen(){
+  return !helpModal.classList.contains('hidden') || !settingsModal.classList.contains('hidden') || !galleryModal.classList.contains('hidden');
+}
+
+/* ============================================================
+   رسم تخطيطي لليد (SVG) — يُستخدم في شاشة البداية ودليل الإيماءات
+   ============================================================ */
+const FINGER_GEOM = {
+  thumb:  {base:[32,72], up:[16,56], down:[26,66]},
+  index:  {base:[38,58], up:[30,18], down:[34,46]},
+  middle: {base:[50,54], up:[50,10], down:[50,42]},
+  ring:   {base:[62,58], up:[70,18], down:[66,46]},
+  pinky:  {base:[72,64], up:[86,30], down:[76,52]}
+};
+function handDiagramSVG(state, activeColor){
+  activeColor = activeColor || '#4DE8D4';
+  let s = '<circle cx="50" cy="74" r="15" fill="none" stroke="rgba(242,239,233,.18)" stroke-width="2"/>';
+  s += '<line x1="50" y1="92" x2="50" y2="80" stroke="rgba(242,239,233,.18)" stroke-width="3" stroke-linecap="round"/>';
+  for (const name in FINGER_GEOM){
+    const g = FINGER_GEOM[name];
+    const up = !!state[name];
+    const tip = up ? g.up : g.down;
+    const color = up ? activeColor : 'rgba(169,167,158,.4)';
+    s += `<line x1="${g.base[0]}" y1="${g.base[1]}" x2="${tip[0]}" y2="${tip[1]}" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/>`;
+    s += `<circle cx="${tip[0]}" cy="${tip[1]}" r="4.5" fill="${color}"/>`;
+  }
+  return s;
+}
+
+const GESTURES_INFO = [
+  { state:{thumb:false,index:true,middle:true,ring:false,pinky:false}, icon:'✌️', title:'علامة النصر', desc:'التقاط صورة (في وضع الصورة)', color:'#FF8A3D' },
+  { state:{thumb:false,index:false,middle:false,ring:false,pinky:false}, icon:'✊', title:'قبضة', desc:'مسح الرسم، أو إلغاء العدّ التنازلي', color:'#FF5C5C' },
+  { state:{thumb:true,index:true,middle:true,ring:true,pinky:true}, icon:'🖐️', title:'كفّ مفتوح', desc:'التبديل بين وضع الصورة والرسم', color:'#4DE8D4' },
+  { state:{thumb:true,index:false,middle:false,ring:false,pinky:false}, icon:'👍', title:'إبهام لأعلى', desc:'حفظ الرسم (في وضع الرسم)', color:'#FFE066' },
+  { state:{thumb:true,index:true,middle:false,ring:false,pinky:false}, icon:'🤏', title:'قرص (الإبهام + السبّابة)', desc:'ارسم بإصبعك، أو اضغط الأزرار عن بُعد', color:'#8B7CF6' },
+  { state:{thumb:false,index:true,middle:false,ring:false,pinky:false}, icon:'☝️', title:'السبّابة فقط', desc:'تحريك المؤشر دون رسم', color:'#4DE8D4' }
+];
+
+function renderGestureGuide(){
+  gestureGuideList.innerHTML = GESTURES_INFO.map(g => `
+    <div class="gesture-row">
+      <svg class="gesture-diagram" viewBox="0 0 100 100">${handDiagramSVG(g.state, g.color)}</svg>
+      <div class="gesture-copy"><b>${g.icon} ${g.title}</b><span>${g.desc}</span></div>
+    </div>`).join('');
+}
+function renderHeroSkeleton(){
+  document.getElementById('skeletonHero').innerHTML =
+    handDiagramSVG({thumb:true,index:true,middle:true,ring:true,pinky:true}, '#4DE8D4');
+}
+renderGestureGuide();
+renderHeroSkeleton();
+
+/* ============================================================
+   لوحة ألوان الرسم
+   ============================================================ */
+function renderColorSwatches(){
+  colorSwatches.innerHTML = '';
+  COLORS.forEach(c=>{
+    const el = document.createElement('button');
+    el.className = 'swatch gesture-hoverable' + (c===brushColor ? ' active':'');
+    el.style.background = c;
+    el.dataset.color = c;
+    el.addEventListener('click', ()=> setBrushColor(c));
+    colorSwatches.appendChild(el);
+  });
+  const customWrap = document.createElement('label');
+  customWrap.className = 'swatch custom-swatch';
+  customWrap.textContent = '+';
+  const inp = document.createElement('input');
+  inp.type = 'color';
+  inp.value = brushColor;
+  inp.addEventListener('input', (e)=> setBrushColor(e.target.value));
+  customWrap.appendChild(inp);
+  colorSwatches.appendChild(customWrap);
+}
+function setBrushColor(c){
+  brushColor = c;
+  [...colorSwatches.querySelectorAll('.swatch')].forEach(s=> s.classList.toggle('active', s.dataset.color===c));
+}
+renderColorSwatches();
+
+/* ============================================================
+   الكاميرا
+   ============================================================ */
+async function startCamera(nextFacing){
+  if (stream){ stream.getTracks().forEach(t=>t.stop()); }
+  const constraints = { video:{ facingMode:nextFacing, width:{ideal:1280}, height:{ideal:720} }, audio:false };
+  stream = await navigator.mediaDevices.getUserMedia(constraints);
+  video.srcObject = stream;
+  facingMode = nextFacing;
+  await new Promise(res=>{
+    if (video.readyState >= 2) return res();
+    video.onloadedmetadata = ()=> res();
+  });
+  await video.play();
+  applyMirrorClass();
+}
+function applyMirrorClass(){
+  const shouldMirror = settings.mirror && facingMode === 'user';
+  videoContainer.classList.toggle('no-mirror', !shouldMirror);
+}
+
+/* ============================================================
+   تهيئة كاشف اليد (MediaPipe Tasks Vision — مفتوح المصدر من Google)
+   ============================================================ */
+async function initHandLandmarker(){
+  const vision = await FilesetResolver.forVisionTasks(WASM_URL);
+  const base = { modelAssetPath: MODEL_URL };
+  try{
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions:{ ...base, delegate:'GPU' },
+      runningMode:'VIDEO', numHands:1,
+      minHandDetectionConfidence:0.55, minHandPresenceConfidence:0.5, minTrackingConfidence:0.5
+    });
+  }catch(e){
+    console.warn('تعذّر استخدام GPU، جارٍ المحاولة عبر CPU', e);
+    handLandmarker = await HandLandmarker.createFromOptions(vision, {
+      baseOptions:{ ...base, delegate:'CPU' },
+      runningMode:'VIDEO', numHands:1,
+      minHandDetectionConfidence:0.55, minHandPresenceConfidence:0.5, minTrackingConfidence:0.5
+    });
+  }
+}
+
+/* ============================================================
+   تحجيم القنوات (canvas) حسب حجم العرض الفعلي (يدعم الشاشات عالية الكثافة)
+   ============================================================ */
+function resizeCanvases(){
+  const rect = videoContainer.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  [skeletonCanvas, drawCanvas].forEach(c=>{
+    c.width = Math.round(rect.width*dpr);
+    c.height = Math.round(rect.height*dpr);
+    c.style.width = rect.width+'px';
+    c.style.height = rect.height+'px';
+    c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);
+  });
+  redrawDrawCanvas();
+}
+window.addEventListener('resize', resizeCanvases);
+window.addEventListener('orientationchange', ()=> setTimeout(resizeCanvases, 250));
+
+/* ============================================================
+   حلقة الكشف والرسم (render loop)
+   ============================================================ */
+const HAND_CONNECTIONS = [
+  [0,1],[1,2],[2,3],[3,4], [0,5],[5,6],[6,7],[7,8],
+  [5,9],[9,10],[10,11],[11,12], [9,13],[13,14],[14,15],[15,16],
+  [13,17],[17,18],[18,19],[19,20], [0,17]
+];
+
+function renderLoop(){
+  rafId = requestAnimationFrame(renderLoop);
+  if (!handLandmarker || video.readyState < 2) return;
+  if (video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+
+  const result = handLandmarker.detectForVideo(video, performance.now());
+  const rect = videoContainer.getBoundingClientRect();
+  const ctx = skeletonCanvas.getContext('2d');
+  ctx.clearRect(0,0,rect.width,rect.height);
+
+  if (result.landmarks && result.landmarks.length){
+    const lm = result.landmarks[0];
+    if (settings.skeleton){ drawSkeleton(ctx, lm, rect); }
+    const raw = classifyGesture(lm);
+    updateGestureState(raw);
+    handleContinuous(lm, raw, rect);
+  } else {
+    if (wasPinching){ endStroke(); wasPinching = false; }
+    updateGestureState('none');
+    cursorDot.classList.add('hidden');
+  }
+}
+
+function drawSkeleton(ctx, lm, rect){
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(77,232,212,.85)';
+  ctx.beginPath();
+  HAND_CONNECTIONS.forEach(([a,b])=>{
+    const pa = getDisplayPoint(lm[a].x, lm[a].y, rect);
+    const pb = getDisplayPoint(lm[b].x, lm[b].y, rect);
+    ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y);
+  });
+  ctx.stroke();
+  lm.forEach((p,i)=>{
+    const d = getDisplayPoint(p.x, p.y, rect);
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, i===8 ? 6:3.2, 0, Math.PI*2);
+    ctx.fillStyle = i===8 ? '#FF8A3D' : 'rgba(242,239,233,.9)';
+    ctx.fill();
+  });
+}
+
+/* ============================================================
+   تصنيف الإيماءة (استدلال هندسي من 21 نقطة مفصلية)
+   ============================================================ */
+function isFingerExtended(lm, tip, mcp, ratio){
+  const wrist = lm[0];
+  return dist2D(lm[tip], wrist) > dist2D(lm[mcp], wrist) * ratio;
+}
+function isThumbExtended(lm, ratio){
+  const pinkyMcp = lm[17];
+  return dist2D(lm[4], pinkyMcp) > dist2D(lm[2], pinkyMcp) * ratio;
+}
+function isPinching(lm, sensitivity){
+  const handSize = dist2D(lm[0], lm[9]);
+  const pinchDist = dist2D(lm[4], lm[8]);
+  return (pinchDist/handSize) < (0.45 * sensitivity);
+}
+function classifyGesture(lm){
+  const s = settings.sensitivity;
+  if (isPinching(lm, s)) return 'pinch';
+  const idx = isFingerExtended(lm,8,5, 1.25/s);
+  const mid = isFingerExtended(lm,12,9, 1.25/s);
+  const ring = isFingerExtended(lm,16,13, 1.25/s);
+  const pinky = isFingerExtended(lm,20,17, 1.25/s);
+  const thumb = isThumbExtended(lm, 1.15/s);
+
+  if (idx && mid && !ring && !pinky) return 'peace';
+  if (idx && !mid && !ring && !pinky) return 'pointer';
+  if (!idx && !mid && !ring && !pinky){
+    if (thumb && lm[4].y < lm[0].y - 0.05) return 'thumbsUp';
+    return 'fist';
+  }
+  if (idx && mid && ring && pinky) return 'openPalm';
+  return 'none';
+}
+
+const GESTURE_META = {
+  fist:{icon:'✊',label:'قبضة'}, openPalm:{icon:'🖐️',label:'كفّ مفتوح'},
+  peace:{icon:'✌️',label:'علامة النصر'}, thumbsUp:{icon:'👍',label:'إبهام لأعلى'},
+  pinch:{icon:'🤏',label:'قرص'}, pointer:{icon:'☝️',label:'إشارة'}
+};
+
+function updateGestureState(raw){
+  if (raw === candidateGesture){ candidateCount++; } else { candidateGesture = raw; candidateCount = 1; }
+  if (candidateCount >= STABILITY_FRAMES && stableGesture !== candidateGesture){
+    const prev = stableGesture;
+    stableGesture = candidateGesture;
+    onGestureChanged(prev, stableGesture);
+  }
+}
+
+function onGestureChanged(prev, curr){
+  if (curr === 'none' || !GESTURE_META[curr]){
+    gestureBadge.classList.add('hidden');
+  } else {
+    gestureIcon.textContent = GESTURE_META[curr].icon;
+    gestureLabel.textContent = GESTURE_META[curr].label;
+    gestureBadge.classList.remove('hidden');
+  }
+
+  if (isAnyModalOpen()) return;
+
+  const now = performance.now();
+  const canAct = (now - lastActionTime) > ACTION_COOLDOWN;
+
+  if (curr === 'peace' && mode === 'photo' && canAct && !countdownActive){
+    startCountdown(); lastActionTime = now;
+  } else if (curr === 'fist'){
+    if (countdownActive){ cancelCountdown(); }
+    else if (mode==='draw' && canAct && strokes.length){ clearDrawing(); lastActionTime = now; }
+  } else if (curr === 'openPalm' && canAct && !countdownActive){
+    toggleMode(); lastActionTime = now;
+  } else if (curr === 'thumbsUp' && mode==='draw' && canAct && strokes.length){
+    saveDrawing(); lastActionTime = now;
+  }
+}
+
+/* ============================================================
+   السلوك المستمر لكل إطار: المؤشر اللمسي + الرسم بالهواء
+   ============================================================ */
+function getHoveredControl(px, py){
+  const el = document.elementFromPoint(px, py);
+  return el ? el.closest('.gesture-hoverable') : null;
+}
+
+function handleContinuous(lm, raw, rect){
+  const tip = getDisplayPoint(lm[8].x, lm[8].y, rect);
+  const screenX = rect.left + tip.x, screenY = rect.top + tip.y;
+
+  cursorDot.style.left = screenX+'px';
+  cursorDot.style.top = screenY+'px';
+  cursorDot.classList.remove('hidden');
+  cursorDot.classList.toggle('pinching', raw==='pinch');
+
+  const hovered = getHoveredControl(screenX, screenY);
+  document.querySelectorAll('.gesture-hover').forEach(e=> e.classList.remove('gesture-hover'));
+
+  if (raw === 'pinch'){
+    if (hovered){
+      hovered.classList.add('gesture-hover');
+      if (!wasPinching){ hovered.click(); vibrate(12); }
+      if (currentStroke){ endStroke(); }
+    } else if (mode === 'draw' && !isAnyModalOpen()){
+      const nx = tip.x/rect.width, ny = tip.y/rect.height;
+      if (!wasPinching) startStroke(nx,ny); else extendStroke(nx,ny);
+    }
+    wasPinching = true;
+  } else {
+    if (wasPinching){ endStroke(); }
+    wasPinching = false;
+  }
+}
+
+/* ============================================================
+   الرسم بالهواء (Air Drawing)
+   ============================================================ */
+function startStroke(nx, ny){
+  currentStroke = { color:brushColor, size:settings.brushSize, points:[{x:nx,y:ny}] };
+  strokes.push(currentStroke);
+  if (strokes.length > MAX_STROKES) strokes.shift();
+}
+function extendStroke(nx, ny){
+  if (!currentStroke) return startStroke(nx,ny);
+  currentStroke.points.push({x:nx,y:ny});
+  redrawDrawCanvas();
+}
+function endStroke(){ currentStroke = null; }
+function undoStroke(){
+  if (!strokes.length) return;
+  strokes.pop();
+  redrawDrawCanvas();
+}
+function clearDrawing(){
+  strokes = []; currentStroke = null;
+  redrawDrawCanvas();
+  showToast('تم مسح الرسم');
+}
+function redrawDrawCanvas(){
+  const rect = videoContainer.getBoundingClientRect();
+  const ctx = drawCanvas.getContext('2d');
+  ctx.clearRect(0,0,rect.width,rect.height);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  strokes.forEach(st=>{
+    if (st.points.length < 2){
+      if (st.points.length === 1){
+        ctx.fillStyle = st.color;
+        ctx.beginPath();
+        ctx.arc(st.points[0].x*rect.width, st.points[0].y*rect.height, st.size/2, 0, Math.PI*2);
+        ctx.fill();
+      }
+      return;
+    }
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = st.size;
+    ctx.beginPath();
+    st.points.forEach((p,i)=>{
+      const px = p.x*rect.width, py = p.y*rect.height;
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    });
+    ctx.stroke();
+  });
+}
+
+/* ============================================================
+   العدّ التنازلي + التقاط الصورة
+   ============================================================ */
+function startCountdown(){
+  countdownActive = true;
+  countdownOverlay.classList.remove('hidden');
+  let n = 3;
+  countdownNum.textContent = n;
+  beep();
+  countdownTimer = setInterval(()=>{
+    n--;
+    if (n <= 0){
+      clearInterval(countdownTimer);
+      countdownActive = false;
+      countdownOverlay.classList.add('hidden');
+      capturePhoto();
+    } else {
+      countdownNum.textContent = n;
+      beep();
+    }
+  }, 800);
+}
+function cancelCountdown(){
+  clearInterval(countdownTimer);
+  countdownActive = false;
+  countdownOverlay.classList.add('hidden');
+  showToast('تم الإلغاء');
+}
+
+function capturePhoto(){
+  const rect = videoContainer.getBoundingClientRect();
+  const containerAspect = rect.width/rect.height;
+  const longSide = 1440;
+  let outW, outH;
+  if (containerAspect >= 1){ outW = longSide; outH = Math.round(longSide/containerAspect); }
+  else { outH = longSide; outW = Math.round(longSide*containerAspect); }
+  captureCanvas.width = outW; captureCanvas.height = outH;
+  const ctx = captureCanvas.getContext('2d');
+
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const videoAspect = vw/vh;
+  let sx,sy,sw,sh;
+  if (videoAspect > containerAspect){ sh=vh; sw=sh*containerAspect; sx=(vw-sw)/2; sy=0; }
+  else { sw=vw; sh=sw/containerAspect; sx=0; sy=(vh-sh)/2; }
+
+  // نعكس الفيديو يدويًا هنا لأن قناة الرسم مخزَّنة أصلًا في "فضاء المرآة"
+  // (عبر getDisplayPoint)، فنحافظ على محاذاة الاثنين معًا
+  const mirror = settings.mirror && facingMode === 'user';
+  ctx.save();
+  if (mirror){ ctx.translate(outW,0); ctx.scale(-1,1); }
+  ctx.drawImage(video, sx,sy,sw,sh, 0,0,outW,outH);
+  ctx.restore();
+
+  if (settings.merge && strokes.length){
+    ctx.drawImage(drawCanvas, 0,0,outW,outH);
+  }
+
+  flashOverlay.classList.remove('flash-anim');
+  void flashOverlay.offsetWidth;
+  flashOverlay.classList.add('flash-anim');
+  vibrate([20,30,20]);
+
+  addToGallery(captureCanvas.toDataURL('image/jpeg', 0.92), 'photo');
+  showToast('تم حفظ الصورة');
+}
+
+function saveDrawing(){
+  const rect = videoContainer.getBoundingClientRect();
+  captureCanvas.width = Math.round(rect.width);
+  captureCanvas.height = Math.round(rect.height);
+  const ctx = captureCanvas.getContext('2d');
+  ctx.clearRect(0,0,captureCanvas.width,captureCanvas.height);
+  ctx.drawImage(drawCanvas, 0,0,captureCanvas.width,captureCanvas.height);
+  addToGallery(captureCanvas.toDataURL('image/png'), 'drawing');
+  vibrate(25);
+  showToast('تم حفظ الرسم');
+}
+
+function beep(){
+  try{
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 720;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.15);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime+0.15);
+  }catch(e){}
+}
+
+/* ============================================================
+   المعرض
+   ============================================================ */
+function addToGallery(url, kind){
+  gallery.unshift({ id: Date.now()+'_'+Math.random().toString(36).slice(2), url, kind });
+  renderGallery();
+  safeStorage.set('gc_gallery', JSON.stringify(gallery.slice(0,10)));
+}
+function loadGalleryFromStorage(){
+  const raw = safeStorage.get('gc_gallery');
+  if (!raw) return;
+  try{ gallery = JSON.parse(raw) || []; renderGallery(); }catch(e){}
+}
+function renderGallery(){
+  if (!gallery.length){
+    galleryGrid.innerHTML = '<div id="galleryEmpty">لا توجد صور بعد.<br>أشِر بعلامة ✌️ لالتقاط أول صورة.</div>';
+    return;
+  }
+  galleryGrid.innerHTML = gallery.map(item => `
+    <div class="gallery-item">
+      <img src="${item.url}" alt="">
+      <span class="g-kind">${item.kind==='photo' ? '📸':'🎨'}</span>
+      <button class="g-del" data-action="del" data-id="${item.id}">✕</button>
+      <button class="g-dl" data-action="dl" data-id="${item.id}">⬇️</button>
+    </div>`).join('');
+}
+galleryGrid.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const item = gallery.find(g=> String(g.id) === String(btn.dataset.id));
+  if (!item) return;
+  if (btn.dataset.action === 'del'){
+    gallery = gallery.filter(g=> g !== item);
+    renderGallery();
+    safeStorage.set('gc_gallery', JSON.stringify(gallery.slice(0,10)));
+  } else if (btn.dataset.action === 'dl'){
+    const a = document.createElement('a');
+    a.href = item.url;
+    a.download = (item.kind==='photo' ? 'صورة-' : 'رسمة-') + item.id + (item.kind==='photo' ? '.jpg' : '.png');
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
+});
+
+/* ============================================================
+   تبديل الوضع (صورة / رسم)
+   ============================================================ */
+function toggleMode(){ setMode(mode==='photo' ? 'draw' : 'photo'); }
+function setMode(next){
+  mode = next;
+  document.body.classList.toggle('mode-draw', mode==='draw');
+  photoModeBtn.classList.toggle('active', mode==='photo');
+  drawModeBtn.classList.toggle('active', mode==='draw');
+  photoControls.classList.toggle('hidden', mode!=='photo');
+  drawControls.classList.toggle('hidden', mode!=='draw');
+}
+photoModeBtn.addEventListener('click', ()=> setMode('photo'));
+drawModeBtn.addEventListener('click', ()=> setMode('draw'));
+
+/* ============================================================
+   ربط الأزرار والنوافذ
+   ============================================================ */
+shutterBtn.addEventListener('click', ()=>{ if (!countdownActive) startCountdown(); });
+flipCameraBtn.addEventListener('click', async ()=>{
+  const next = facingMode==='user' ? 'environment' : 'user';
+  try{ await startCamera(next); syncCameraSeg(); }catch(e){ showToast('تعذّر تبديل الكاميرا'); }
+});
+undoBtn.addEventListener('click', undoStroke);
+saveDrawBtn.addEventListener('click', ()=>{ strokes.length ? saveDrawing() : showToast('لا يوجد رسم بعد'); });
+galleryBtn.addEventListener('click', ()=> openModal('galleryModal'));
+helpBtn.addEventListener('click', ()=> openModal('helpModal'));
+settingsBtn.addEventListener('click', ()=> openModal('settingsModal'));
+introHelpBtn.addEventListener('click', ()=> openModal('helpModal'));
+
+function openModal(id){ document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id){ document.getElementById(id).classList.add('hidden'); }
+document.querySelectorAll('[data-close]').forEach(el=>{
+  el.addEventListener('click', ()=> closeModal(el.dataset.close));
+});
+
+mirrorSwitch.addEventListener('click', ()=>{
+  settings.mirror = !settings.mirror;
+  mirrorSwitch.classList.toggle('on', settings.mirror);
+  applyMirrorClass();
+});
+skeletonSwitch.addEventListener('click', ()=>{
+  settings.skeleton = !settings.skeleton;
+  skeletonSwitch.classList.toggle('on', settings.skeleton);
+  if (!settings.skeleton){ skeletonCanvas.getContext('2d').clearRect(0,0,skeletonCanvas.width,skeletonCanvas.height); }
+});
+mergeSwitch.addEventListener('click', ()=>{
+  settings.merge = !settings.merge;
+  mergeSwitch.classList.toggle('on', settings.merge);
+});
+sensitivitySlider.addEventListener('input', (e)=>{ settings.sensitivity = Number(e.target.value)/100; });
+brushSizeSlider.addEventListener('input', (e)=>{ settings.brushSize = Number(e.target.value); });
+cameraSeg.addEventListener('click', async (e)=>{
+  const btn = e.target.closest('.seg-btn');
+  if (!btn || btn.dataset.facing === facingMode) return;
+  try{ await startCamera(btn.dataset.facing); syncCameraSeg(); }
+  catch(err){ showToast('تعذّر تبديل الكاميرا'); }
+});
+function syncCameraSeg(){
+  [...cameraSeg.querySelectorAll('.seg-btn')].forEach(b=> b.classList.toggle('active', b.dataset.facing===facingMode));
+}
+
+/* ============================================================
+   الإقلاع (Boot)
+   ============================================================ */
+async function boot(){
+  introScreen.classList.add('hidden');
+  loadingScreen.classList.remove('hidden');
+  try{
+    loadingText.textContent = 'جارٍ تشغيل الكاميرا…';
+    await startCamera(facingMode);
+
+    loadingText.textContent = 'جارٍ تحميل نموذج تتبّع اليد…';
+    await initHandLandmarker();
+
+    resizeCanvases();
+    loadGalleryFromStorage();
+
+    loadingScreen.classList.add('hidden');
+    app.classList.remove('hidden');
+    setMode('photo');
+    if (!rafId) renderLoop();
+
+    if (!safeStorage.get('gc_seen_help')){
+      setTimeout(()=>{ openModal('helpModal'); safeStorage.set('gc_seen_help','1'); }, 500);
+    }
+  }catch(err){
+    console.error(err);
+    loadingScreen.classList.add('hidden');
+    showError(err);
+  }
+}
+
+function showError(err){
+  let title = 'تعذّر التشغيل';
+  let msg = 'حدث خطأ غير متوقع. تأكد من اتصالك بالإنترنت وأعد المحاولة.';
+  const name = err && err.name;
+  if (name==='NotAllowedError' || name==='PermissionDeniedError'){
+    title = 'تم رفض إذن الكاميرا';
+    msg = 'فعّل إذن الكاميرا لهذا الموقع من إعدادات المتصفح، ثم أعد تحميل الصفحة.';
+  } else if (name==='NotFoundError' || name==='DevicesNotFoundError'){
+    title = 'لا توجد كاميرا';
+    msg = 'لم يتم العثور على كاميرا متاحة على هذا الجهاز.';
+  } else if (name==='NotReadableError'){
+    title = 'الكاميرا مشغولة';
+    msg = 'الكاميرا قيد الاستخدام من تطبيق آخر. أغلق التطبيقات الأخرى وأعد المحاولة.';
+  }
+  errorTitle.textContent = title;
+  errorText.textContent = msg;
+  errorOverlay.classList.remove('hidden');
+}
+
+startBtn.addEventListener('click', boot);
+retryBtn.addEventListener('click', ()=>{ errorOverlay.classList.add('hidden'); boot(); });
+
+document.addEventListener('visibilitychange', ()=>{
+  if (document.hidden && rafId){ cancelAnimationFrame(rafId); rafId = null; }
+  else if (!document.hidden && handLandmarker && !app.classList.contains('hidden') && !rafId){ renderLoop(); }
+});
+</script>
+</body>
+</html>
